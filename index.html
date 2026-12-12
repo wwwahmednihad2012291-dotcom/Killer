@@ -36,6 +36,24 @@
       pointer-events: none;
     }
 
+    /* أثر أحمر خلف الأزرار عند تضييع زر */
+    .miss-splat {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 22% 30%, rgba(185, 28, 28, 0.52), transparent 28%),
+        radial-gradient(circle at 75% 42%, rgba(153, 27, 27, 0.55), transparent 32%),
+        radial-gradient(circle at 48% 76%, rgba(127, 29, 29, 0.5), transparent 35%),
+        radial-gradient(circle at center, rgba(185, 28, 28, 0.25), rgba(69, 10, 10, 0.58) 85%);
+      transition: opacity 0.25s ease;
+    }
+    .miss-splat.active {
+      opacity: 1;
+    }
+
     .hud {
       position: fixed;
       top: 14px;
@@ -58,11 +76,10 @@
       z-index: 10;
     }
 
-    /* كل صورة يد محوّلة لدائرة بالكود ومكتوب عليها مراوغة...! */
     .dodge-circle {
       position: absolute;
-      width: 98px;
-      height: 98px;
+      width: 96px;
+      height: 96px;
       border-radius: 50%;
       overflow: hidden;
       border: 3px solid #f43f5e;
@@ -80,7 +97,7 @@
     }
 
     .dodge-circle:active {
-      transform: translate(-50%, -50%) scale(0.93);
+      transform: translate(-50%, -50%) scale(0.92);
     }
 
     .dodge-circle::after {
@@ -103,7 +120,7 @@
       padding: 0 4px;
     }
 
-    /* مشهد الولد يركض بالشارع عند إنهاء 200 ضغطة */
+    /* مشهد اللاعب يجري عبر الشاشة */
     .chase-scene {
       display: none;
       position: fixed;
@@ -113,31 +130,51 @@
       background-image: url("street.jpg");
       background-size: cover;
       background-position: center;
-      align-items: flex-end;
-      justify-content: center;
-      padding-bottom: 64px;
+      overflow: hidden;
     }
-    .chase-scene.active { display: flex; }
+    .chase-scene.active { display: block; }
 
-    .runner-box {
-      background: rgba(9, 13, 24, 0.85);
+    .running-sticker {
+      position: absolute;
+      bottom: 18%;
+      left: -120px;
+      font-size: 74px;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.8));
+      animation: runAcrossScreen 2.6s linear infinite;
+    }
+
+    @keyframes runAcrossScreen {
+      0% {
+        left: -110px;
+        transform: translateY(0) scaleX(1);
+      }
+      25% {
+        transform: translateY(-14px) scaleX(1);
+      }
+      50% {
+        transform: translateY(0) scaleX(1);
+      }
+      75% {
+        transform: translateY(-14px) scaleX(1);
+      }
+      100% {
+        left: calc(100vw + 110px);
+        transform: translateY(0) scaleX(1);
+      }
+    }
+
+    .end-banner {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9, 13, 24, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 20px;
-      padding: 18px 24px;
+      border-radius: 18px;
+      padding: 14px 20px;
       text-align: center;
-      max-width: 420px;
-      width: 92%;
-    }
-
-    .runner-anim {
-      display: inline-block;
-      font-size: 46px;
-      animation: runBob 0.42s infinite alternate ease-in-out;
-    }
-
-    @keyframes runBob {
-      from { transform: translateX(-16px) translateY(0); }
-      to { transform: translateX(16px) translateY(-8px); }
+      z-index: 26;
+      max-width: 92vw;
     }
 
     .modal {
@@ -177,21 +214,22 @@
   </style>
 </head>
 <body>
+  <div class="miss-splat" id="missSplat"></div>
+
   <div class="scene" id="stage1">
     <div class="hud">
       <div class="hud-hearts">القلوب: <span id="heartsText">❤️❤️❤️❤️❤️</span></div>
-      <div class="hud-hits">الضغطات: <span id="hitsText">0</span> / 200</div>
+      <div class="hud-hits">الضغطات: <span id="hitsText">0</span> / 400</div>
     </div>
     <div class="dodge-layer" id="dodgeLayer"></div>
   </div>
 
   <div class="chase-scene" id="streetScene">
-    <div class="runner-box">
-      <div class="runner-anim">🏃‍♂️</div>
-      <h2 style="margin:8px 0 6px; font-size:20px; color:#4ade80;">انتهت المرحلة الأولى!</h2>
-      <p style="margin:0 0 14px; font-size:14px; color:#e2e8f0;">اللاعب يركض عبر الشارع هرباً...</p>
+    <div class="end-banner">
+      <h2 style="margin:0 0 8px; font-size:19px; color:#4ade80;">انتهت المرحلة الأولى!</h2>
       <button class="btn-retry" onclick="restartStage1()">إعادة المرحلة الأولى</button>
     </div>
+    <div class="running-sticker">🏃‍♂️</div>
   </div>
 
   <div class="modal" id="loseModal">
@@ -202,8 +240,12 @@
     </div>
   </div>
 
+  <!-- ملفات الصوت الخاصة بك: ارفع music.mp3 و run.mp3 بجانب index.html -->
+  <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+  <audio id="runSound" src="run.mp3" loop preload="auto"></audio>
+
   <script>
-    const TARGET_HITS = 200;
+    const TARGET_HITS = 400;
     const MAX_HEARTS = 5;
 
     const dodgeLayer = document.getElementById("dodgeLayer");
@@ -211,19 +253,68 @@
     const hitsText = document.getElementById("hitsText");
     const streetScene = document.getElementById("streetScene");
     const loseModal = document.getElementById("loseModal");
+    const missSplat = document.getElementById("missSplat");
+    const bgMusic = document.getElementById("bgMusic");
+    const runSound = document.getElementById("runSound");
 
     let hits = 0;
     let hearts = MAX_HEARTS;
     let playing = true;
-    let waveTimer = null;
+    let cycleTimer = null;
+    let spawnTimers = [];
     let activeCircles = [];
+    let audioCtx = null;
+
+    function playClickSound() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(620, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.06);
+
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.065);
+      } catch {}
+    }
+
+    function startBgMusic() {
+      bgMusic.play().catch(() => {});
+    }
+
+    function startRunSound() {
+      bgMusic.pause();
+      runSound.currentTime = 0;
+      runSound.play().catch(() => {});
+    }
+
+    function stopRunSound() {
+      runSound.pause();
+      runSound.currentTime = 0;
+    }
 
     function updateHud() {
       heartsText.textContent = "❤️".repeat(Math.max(0, hearts));
       hitsText.textContent = hits;
     }
 
-    function clearCircles() {
+    function clearAllTimersAndCircles() {
+      clearTimeout(cycleTimer);
+      cycleTimer = null;
+      for (const id of spawnTimers) clearTimeout(id);
+      spawnTimers = [];
       for (const c of activeCircles) {
         if (c.timeoutId) clearTimeout(c.timeoutId);
         if (c.el && c.el.parentNode) c.el.parentNode.removeChild(c.el);
@@ -235,44 +326,49 @@
       return Math.min(1, hits / TARGET_HITS);
     }
 
-    // عدد الدوائر يبدأ من 3 ويوصل إلى 7
-    function getBatchCount() {
+    // عدد الأزرار خلال الدورة يبدأ من 5 ويوصل إلى 12
+    function getButtonsPerCycle() {
       const p = getProgress();
-      return Math.round(3 + p * 4);
+      return Math.round(5 + p * 7);
     }
 
-    // مدة بقاء الدائرة تبدأ من 5 ثوانٍ وتسرع تدريجياً حتى 3 ثوانٍ
-    function getCircleDurationMs() {
+    // طول الدورة يبدأ من 5000ms (5 ثوانٍ) ويقل تدريجياً إلى 3000ms (3 ثوانٍ)
+    function getCycleDurationMs() {
       const p = getProgress();
       return Math.round(5000 - p * 2000);
     }
 
-    // فترة ظهور الموجات تبدأ من 5 ثوانٍ وتسرع تدريجياً حتى 3 ثوانٍ
-    function getWaveIntervalMs() {
+    // وقت بقاء الزر الواحد قبل أن يضيع (يقل تدريجياً مع الصعوبة)
+    function getButtonLifeMs() {
       const p = getProgress();
-      return Math.round(5000 - p * 2000);
+      return Math.round(1450 - p * 650);
+    }
+
+    function showMissBlood() {
+      missSplat.classList.add("active");
     }
 
     function loseHeart() {
       if (!playing) return;
       hearts -= 1;
+      showMissBlood();
       updateHud();
       if (hearts <= 0) {
         playing = false;
-        clearTimeout(waveTimer);
-        clearCircles();
+        clearAllTimersAndCircles();
+        stopRunSound();
         loseModal.classList.add("show");
       }
     }
 
-    function spawnCircle() {
+    function spawnSingleButton() {
       if (!playing) return;
 
       const w = dodgeLayer.clientWidth;
       const h = dodgeLayer.clientHeight;
-      const marginX = 68;
+      const marginX = 64;
       const topMargin = 105;
-      const bottomMargin = 70;
+      const bottomMargin = 68;
 
       const x = marginX + Math.random() * Math.max(40, w - marginX * 2);
       const y = topMargin + Math.random() * Math.max(40, h - topMargin - bottomMargin);
@@ -293,6 +389,9 @@
       btn.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         if (!playing) return;
+        startBgMusic();
+        playClickSound();
+
         clearTimeout(entry.timeoutId);
         btn.remove();
         activeCircles = activeCircles.filter(item => item !== entry);
@@ -302,8 +401,8 @@
 
         if (hits >= TARGET_HITS) {
           playing = false;
-          clearTimeout(waveTimer);
-          clearCircles();
+          clearAllTimersAndCircles();
+          startRunSound();
           streetScene.classList.add("active");
         }
       });
@@ -312,35 +411,48 @@
         btn.remove();
         activeCircles = activeCircles.filter(item => item !== entry);
         loseHeart();
-      }, getCircleDurationMs());
+      }, getButtonLifeMs());
 
       dodgeLayer.appendChild(btn);
       activeCircles.push(entry);
     }
 
-    function spawnWave() {
+    function scheduleCycle() {
       if (!playing) return;
-      const count = getBatchCount();
+
+      const cycleMs = getCycleDurationMs();
+      const count = getButtonsPerCycle();
+
       for (let i = 0; i < count; i++) {
-        spawnCircle();
+        // توزيع الأزرار بأوقات مختلفة خلال الدورة مع قليل من العشوائية
+        const baseSlot = (cycleMs / count) * i;
+        const jitter = (Math.random() - 0.5) * (cycleMs / count) * 0.45;
+        const delay = Math.max(0, Math.min(cycleMs - 120, Math.round(baseSlot + jitter)));
+
+        const tid = setTimeout(() => {
+          spawnSingleButton();
+        }, delay);
+        spawnTimers.push(tid);
       }
-      waveTimer = setTimeout(spawnWave, getWaveIntervalMs());
+
+      cycleTimer = setTimeout(scheduleCycle, cycleMs);
     }
 
     function restartStage1() {
-      clearTimeout(waveTimer);
-      clearCircles();
+      clearAllTimersAndCircles();
+      stopRunSound();
+      missSplat.classList.remove("active");
       hits = 0;
       hearts = MAX_HEARTS;
       playing = true;
       loseModal.classList.remove("show");
       streetScene.classList.remove("active");
       updateHud();
-      spawnWave();
+      scheduleCycle();
     }
 
     updateHud();
-    spawnWave();
+    scheduleCycle();
   </script>
 </body>
 </html>
