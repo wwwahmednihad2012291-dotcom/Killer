@@ -286,7 +286,7 @@
       align-items: center;
     }
 
-    /* المرحلة الثانية: شارع 2D ليلي مع سيارات وعلامات وكوخ */
+    /* المرحلة الثانية: شارع 2D ليلي */
     .stage2-screen {
       display: none;
       position: fixed;
@@ -338,6 +338,32 @@
     }
     .jump-btn:active { transform: scale(0.95); }
 
+    /* المرحلة الثالثة: داخل الكوخ */
+    .stage3-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background:
+        linear-gradient(rgba(12, 10, 9, 0.75), rgba(12, 10, 9, 0.88)),
+        url("bg.jpg") center/cover no-repeat;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .stage3-screen.active { display: flex; }
+
+    .cabin-box {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(28, 25, 23, 0.92);
+      border: 2px solid rgba(251, 191, 36, 0.35);
+      border-radius: 20px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+    }
+
     .modal {
       display: none;
       position: fixed;
@@ -360,6 +386,13 @@
     }
     .modal-card h2 { margin: 0 0 10px; font-size: 21px; color: #fb7185; }
     .modal-card p { margin: 0 0 16px; color: #e2e8f0; font-size: 14px; line-height: 1.6; }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
 
     button.btn-retry {
       border: none;
@@ -412,7 +445,7 @@
         <div class="stages-grid">
           <button type="button" class="stage-btn ready" onclick="launchStage(1)">المرحلة الأولى</button>
           <button type="button" class="stage-btn locked" id="stageBtn-2" onclick="launchStage(2)">🔒 المرحلة الثانية</button>
-          <button type="button" class="stage-btn pending" onclick="launchStage(3)">المرحلة الثالثة</button>
+          <button type="button" class="stage-btn locked" id="stageBtn-3" onclick="launchStage(3)">🔒 المرحلة الثالثة</button>
           <button type="button" class="stage-btn pending" onclick="launchStage(4)">المرحلة الرابعة</button>
           <button type="button" class="stage-btn pending" onclick="launchStage(5)">المرحلة الخامسة</button>
         </div>
@@ -456,11 +489,28 @@
     <div class="rotate-tip" id="rotateTip">يفضل تدوير الشاشة بالعرض للمرحلة الثانية</div>
   </div>
 
+  <!-- المرحلة الثالثة: داخل الكوخ -->
+  <div class="stage3-screen" id="stage3Screen">
+    <button type="button" class="top-bar-btn" onclick="backToStart()">القائمة الرئيسية</button>
+    <div class="hud">
+      <div class="hud-hearts">القلوب: <span id="s3Hearts">❤️❤️❤️❤️❤️</span></div>
+      <div class="hud-hits">داخل الكوخ — المرحلة الثالثة</div>
+    </div>
+    <div class="cabin-box">
+      <h2 style="margin:0 0 10px; font-size:21px; color:#fbbf24;">أنت داخل الكوخ</h2>
+      <p style="margin:0; font-size:14px; color:#e7e5e4; line-height:1.65;">
+        تم فتح المرحلة الثالثة في القائمة الرئيسية وحفظ تقدمك، وبانتظار فكرتك حتى نبرمج تفاصيل اللعب داخل الكوخ.
+      </p>
+    </div>
+  </div>
+
   <div class="modal" id="loseModal">
     <div class="modal-card">
       <h2 id="modalTitle">انتهت القلوب!</h2>
       <p id="modalDesc">فاتتك المراوغة وخلصت قلوبك الخمسة.</p>
-      <button type="button" class="btn-retry" id="modalActionBtn" onclick="restartStage1()">إعادة المحاولة</button>
+      <div class="modal-actions" id="modalActions">
+        <button type="button" class="btn-retry" id="modalActionBtn" onclick="restartStage1()">إعادة المحاولة</button>
+      </div>
     </div>
   </div>
 
@@ -468,6 +518,8 @@
   <audio id="runSound" src="run.mp3" loop preload="auto"></audio>
 
   <script>
+    const SAVE_KEY = "dodge_adventure_save_v1";
+
     const MODE_CONFIG = {
       easy: {
         targetHits: 200,
@@ -507,6 +559,7 @@
     const startScreen = document.getElementById("startScreen");
     const stage1El = document.getElementById("stage1");
     const stageBtn2 = document.getElementById("stageBtn-2");
+    const stageBtn3 = document.getElementById("stageBtn-3");
     const dodgeLayer = document.getElementById("dodgeLayer");
     const s1HeartsEl = document.getElementById("s1Hearts");
     const s1HitsEl = document.getElementById("s1Hits");
@@ -521,10 +574,13 @@
     const jumpBtn = document.getElementById("jumpBtn");
     const rotateTip = document.getElementById("rotateTip");
 
+    const stage3Screen = document.getElementById("stage3Screen");
+    const s3HeartsEl = document.getElementById("s3Hearts");
+
     const loseModal = document.getElementById("loseModal");
     const modalTitle = document.getElementById("modalTitle");
     const modalDesc = document.getElementById("modalDesc");
-    const modalActionBtn = document.getElementById("modalActionBtn");
+    const modalActions = document.getElementById("modalActions");
     const missSplat = document.getElementById("missSplat");
     const bgMusic = document.getElementById("bgMusic");
     const runSound = document.getElementById("runSound");
@@ -534,6 +590,7 @@
 
     let currentMode = "easy";
     let stage2Unlocked = false;
+    let stage3Unlocked = false;
 
     // حالة المرحلة الأولى
     let s1Hits = 0;
@@ -563,6 +620,27 @@
     let lastFrameTime = 0;
     let s2RafId = null;
 
+    function saveProgress() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          mode: currentMode,
+          stage2Unlocked,
+          stage3Unlocked
+        }));
+      } catch {}
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.mode && MODE_CONFIG[data.mode]) currentMode = data.mode;
+        stage2Unlocked = Boolean(data.stage2Unlocked);
+        stage3Unlocked = Boolean(data.stage3Unlocked);
+      } catch {}
+    }
+
     function playClickSound() {
       try {
         if (!audioCtx) {
@@ -585,6 +663,7 @@
     }
 
     function startBgMusic() {
+      stopRunSound();
       bgMusic.play().catch(() => {});
     }
 
@@ -599,7 +678,7 @@
       runSound.currentTime = 0;
     }
 
-    function refreshStage2Button() {
+    function refreshStageButtons() {
       if (stage2Unlocked) {
         stageBtn2.textContent = "المرحلة الثانية (مفتوحة)";
         stageBtn2.classList.remove("locked");
@@ -609,21 +688,42 @@
         stageBtn2.classList.remove("unlocked");
         stageBtn2.classList.add("locked");
       }
+
+      if (stage3Unlocked) {
+        stageBtn3.textContent = "المرحلة الثالثة (مفتوحة)";
+        stageBtn3.classList.remove("locked");
+        stageBtn3.classList.add("unlocked");
+      } else {
+        stageBtn3.textContent = "🔒 المرحلة الثالثة";
+        stageBtn3.classList.remove("unlocked");
+        stageBtn3.classList.add("locked");
+      }
     }
 
     function unlockStage2ToMenu() {
       playClickSound();
       stage2Unlocked = true;
-      refreshStage2Button();
+      saveProgress();
+      refreshStageButtons();
       stopRunSound();
       streetScene.classList.remove("active");
       stage1El.classList.remove("active");
       startScreen.classList.remove("hidden");
     }
 
+    function unlockStage3ToMenu() {
+      playClickSound();
+      stage3Unlocked = true;
+      saveProgress();
+      refreshStageButtons();
+      loseModal.classList.remove("show");
+      backToStart();
+    }
+
     function selectMode(mode) {
       playClickSound();
       currentMode = mode;
+      saveProgress();
       ["easy", "medium", "hard"].forEach(m => {
         document.getElementById("modeBtn-" + m).classList.toggle("selected", m === mode);
       });
@@ -631,11 +731,27 @@
       updateS2Hud();
     }
 
+    function setModal(title, desc, buttons) {
+      modalTitle.textContent = title;
+      modalDesc.textContent = desc;
+      modalActions.innerHTML = "";
+      for (const b of buttons) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = b.className || "btn-retry";
+        btn.textContent = b.text;
+        btn.onclick = b.onClick;
+        modalActions.appendChild(btn);
+      }
+      loseModal.classList.add("show");
+    }
+
     function launchStage(stageNum) {
       playClickSound();
       if (stageNum === 1) {
         startScreen.classList.add("hidden");
         stage2Screen.classList.remove("active");
+        stage3Screen.classList.remove("active");
         stopStage2();
         stage1El.classList.add("active");
         startBgMusic();
@@ -644,26 +760,47 @@
       }
       if (stageNum === 2) {
         if (!stage2Unlocked) {
-          modalTitle.textContent = "المرحلة الثانية مقفولة";
-          modalDesc.textContent = "أنهِ المرحلة الأولى أولاً وافتح المرحلة الثانية في القائمة الرئيسية.";
-          modalActionBtn.textContent = "حسناً";
-          modalActionBtn.onclick = () => loseModal.classList.remove("show");
-          loseModal.classList.add("show");
+          setModal(
+            "المرحلة الثانية مقفولة",
+            "أنهِ المرحلة الأولى أولاً وافتح المرحلة الثانية في القائمة الرئيسية.",
+            [{ text: "حسناً", className: "btn-retry", onClick: () => loseModal.classList.remove("show") }]
+          );
           return;
         }
         startScreen.classList.add("hidden");
         stage1El.classList.remove("active");
+        stage3Screen.classList.remove("active");
         streetScene.classList.remove("active");
         clearS1TimersAndCircles();
         startStage2();
         return;
       }
+      if (stageNum === 3) {
+        if (!stage3Unlocked) {
+          setModal(
+            "المرحلة الثالثة مقفولة",
+            "أنهِ المرحلة الثانية وادخل الكوخ أولاً لفتح المرحلة الثالثة في القائمة الرئيسية.",
+            [{ text: "حسناً", className: "btn-retry", onClick: () => loseModal.classList.remove("show") }]
+          );
+          return;
+        }
+        startScreen.classList.add("hidden");
+        stage1El.classList.remove("active");
+        stage2Screen.classList.remove("active");
+        streetScene.classList.remove("active");
+        clearS1TimersAndCircles();
+        stopStage2();
+        s3HeartsEl.textContent = "❤️".repeat(MAX_HEARTS);
+        stage3Screen.classList.add("active");
+        startBgMusic();
+        return;
+      }
 
-      modalTitle.textContent = "المرحلة " + stageNum;
-      modalDesc.textContent = "هاي المرحلة راح نبرمجها وندمجها من نكمل شرحها.";
-      modalActionBtn.textContent = "حسناً";
-      modalActionBtn.onclick = () => loseModal.classList.remove("show");
-      loseModal.classList.add("show");
+      setModal(
+        "المرحلة " + stageNum,
+        "هاي المرحلة راح نبرمجها وندمجها من نكمل شرحها.",
+        [{ text: "حسناً", className: "btn-retry", onClick: () => loseModal.classList.remove("show") }]
+      );
     }
 
     // --- كود المرحلة الأولى ---
@@ -717,11 +854,11 @@
         s1Playing = false;
         clearS1TimersAndCircles();
         stopRunSound();
-        modalTitle.textContent = "انتهت القلوب!";
-        modalDesc.textContent = "فاتتك المراوغة وخلصت قلوبك الخمسة.";
-        modalActionBtn.textContent = "إعادة المحاولة";
-        modalActionBtn.onclick = restartStage1;
-        loseModal.classList.add("show");
+        setModal(
+          "انتهت القلوب!",
+          "فاتتك المراوغة وخلصت قلوبك الخمسة.",
+          [{ text: "إعادة المحاولة", className: "btn-retry", onClick: restartStage1 }]
+        );
       }
     }
 
@@ -753,7 +890,7 @@
       btn.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         if (!s1Playing) return;
-        startBgMusic();
+        if (bgMusic.paused) startBgMusic();
         playClickSound();
 
         clearTimeout(entry.timeoutId);
@@ -808,6 +945,7 @@
       loseModal.classList.remove("show");
       streetScene.classList.remove("active");
       updateS1Hud();
+      startBgMusic();
       scheduleCycle();
     }
 
@@ -899,11 +1037,11 @@
       if (s2Hearts <= 0) {
         s2Active = false;
         stopRunSound();
-        modalTitle.textContent = "انتهت القلوب!";
-        modalDesc.textContent = "صدمت بعقبة وخلصت قلوبك الخمسة في المرحلة الثانية.";
-        modalActionBtn.textContent = "إعادة المرحلة الثانية";
-        modalActionBtn.onclick = startStage2;
-        loseModal.classList.add("show");
+        setModal(
+          "انتهت القلوب!",
+          "صدمت بعقبة وخلصت قلوبك الخمسة في المرحلة الثانية.",
+          [{ text: "إعادة المرحلة الثانية", className: "btn-retry", onClick: startStage2 }]
+        );
       }
     }
 
@@ -944,7 +1082,6 @@
     function drawStage2(roadTopY) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // سماء الليل
       if (nightBgImg.complete && nightBgImg.naturalWidth > 0) {
         ctx.drawImage(nightBgImg, 0, 0, canvas.width, roadTopY);
         ctx.fillStyle = "rgba(5, 10, 24, 0.55)";
@@ -957,23 +1094,19 @@
         ctx.fillRect(0, 0, canvas.width, roadTopY);
       }
 
-      // قمر ونجوم خفيفة
       ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
       ctx.arc(canvas.width * 0.82, 68, 22, 0, Math.PI * 2);
       ctx.fill();
 
-      // شارع 2D مرسوم بالكود
       const roadH = canvas.height - roadTopY;
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(0, roadTopY, canvas.width, roadH);
 
-      // رصيف علوي وسفلي
       ctx.fillStyle = "#334155";
       ctx.fillRect(0, roadTopY - 10, canvas.width, 12);
       ctx.fillRect(0, canvas.height - 16, canvas.width, 16);
 
-      // خطوط منتصف الشارع المتحركة
       ctx.fillStyle = "#facc15";
       const dashW = 48;
       const gapW = 42;
@@ -984,13 +1117,11 @@
         ctx.fillRect(x, midRoadY - 3, dashW, 6);
       }
 
-      // الكوخ بباب مفتوح عند نهاية الخطوات (1500)
       if (cabinSpawned) {
         const cabinW = 135;
         const cabinH = 115;
         const cabinY = roadTopY - cabinH + 12;
 
-        // سقف الكوخ
         ctx.fillStyle = "#7c2d12";
         ctx.beginPath();
         ctx.moveTo(cabinX - 12, cabinY + 34);
@@ -999,11 +1130,9 @@
         ctx.closePath();
         ctx.fill();
 
-        // جسم الكوخ
         ctx.fillStyle = "#451a03";
         ctx.fillRect(cabinX, cabinY + 34, cabinW, cabinH - 34);
 
-        // باب الكوخ المفتوح
         ctx.fillStyle = "#090d16";
         ctx.fillRect(cabinX + 24, cabinY + 52, 42, cabinH - 52);
         ctx.strokeStyle = "#fbbf24";
@@ -1011,7 +1140,6 @@
         ctx.strokeRect(cabinX + 24, cabinY + 52, 42, cabinH - 52);
       }
 
-      // العقبات (سيارات وعلامات)
       for (const ob of obstacles) {
         if (ob.type === "car") {
           const cy = roadTopY - ob.h + 4;
@@ -1020,11 +1148,9 @@
           ctx.roundRect(ob.x, cy, ob.w, ob.h, 8);
           ctx.fill();
 
-          // نافذة السيارة
           ctx.fillStyle = "#bae6fd";
           ctx.fillRect(ob.x + ob.w * 0.55, cy + 6, ob.w * 0.28, 12);
 
-          // عجلات السيارة
           ctx.fillStyle = "#090d16";
           ctx.beginPath();
           ctx.arc(ob.x + 18, cy + ob.h, 9, 0, Math.PI * 2);
@@ -1032,10 +1158,8 @@
           ctx.fill();
         } else {
           const sy = roadTopY - ob.h + 4;
-          // عمود العلامة
           ctx.fillStyle = "#cbd5e1";
           ctx.fillRect(ob.x + ob.w * 0.5 - 3, sy + 20, 6, ob.h - 20);
-          // لوحة العلامة
           ctx.fillStyle = "#ef4444";
           ctx.beginPath();
           ctx.arc(ob.x + ob.w * 0.5, sy + 16, 15, 0, Math.PI * 2);
@@ -1047,27 +1171,21 @@
         }
       }
 
-      // اللاعب (يختفي من يدخل باب الكوخ)
       if (!playerHidden) {
-        if (invulnTimer > 0 && Math.floor(invulnTimer * 12) % 2 === 0) {
-          // وميض عند إصابة مؤقتة
-        } else {
+        if (!(invulnTimer > 0 && Math.floor(invulnTimer * 12) % 2 === 0)) {
           const pw = 34;
           const ph = 52;
           const px = playerX;
           const py = roadTopY - ph - playerYOffset + 4;
 
-          // رأس اللاعب
           ctx.fillStyle = "#fde68a";
           ctx.beginPath();
           ctx.arc(px + pw * 0.5, py + 11, 10, 0, Math.PI * 2);
           ctx.fill();
 
-          // جسم اللاعب
           ctx.fillStyle = "#38bdf8";
           ctx.fillRect(px + 8, py + 21, pw - 16, 18);
 
-          // أرجل متحركة أثناء الجري
           const legSwing = isJumping ? 7 : Math.sin(roadScroll * 0.14) * 8;
           ctx.strokeStyle = "#f8fafc";
           ctx.lineWidth = 4;
@@ -1090,7 +1208,6 @@
 
       const roadTopY = Math.max(190, canvas.height * 0.68);
 
-      // حركة القفز والجاذبية
       if (isJumping) {
         playerYOffset += playerVy * dt;
         playerVy -= 1550 * dt;
@@ -1110,14 +1227,12 @@
         const pxSpeed = stepsPerSec * 42;
         roadScroll += pxSpeed * dt;
 
-        // توليد العقبات كل 14 خطوة تقريباً
         const currentIntStep = Math.floor(s2Steps);
         if (currentIntStep - lastStepSpawned >= 14 && s2Steps < S2_GOAL_STEPS - 15) {
           lastStepSpawned = currentIntStep;
           spawnObstacleForStep(currentIntStep);
         }
 
-        // تحريك العقبات وفحص الاصطدام
         const pLeft = playerX + 6;
         const pRight = playerX + 28;
         const pBottom = roadTopY - playerYOffset + 2;
@@ -1143,7 +1258,6 @@
           }
         }
 
-        // عند الوصول للخطوة 1500 يظهر الكوخ بباب مفتوح
         if (s2Steps >= S2_GOAL_STEPS && !cabinSpawned) {
           cabinSpawned = true;
           cabinX = canvas.width - 180;
@@ -1151,31 +1265,33 @@
 
         if (cabinSpawned) {
           cabinX -= pxSpeed * 0.55 * dt;
-          const doorX = cabinX + 36;
           if (cabinX <= playerX + 95) {
             playerEnteringCabin = true;
           }
         }
       } else if (playerEnteringCabin && !playerHidden) {
-        // اللاعب يركض نحو باب الكوخ المفتوح ثم يدخل ويختفي
         const doorX = cabinX + 42;
         playerX += 190 * dt;
         if (playerX >= doorX) {
           playerHidden = true;
+          s2Active = false;
           stopRunSound();
-          modalTitle.textContent = "دخلت الكوخ!";
-          modalDesc.textContent = "أنهيت المرحلة الثانية واختفى اللاعب داخل الكوخ استعداداً للمرحلة الثالثة.";
-          modalActionBtn.textContent = "العودة للقائمة الرئيسية";
-          modalActionBtn.onclick = () => {
-            loseModal.classList.remove("show");
-            backToStart();
-          };
-          loseModal.classList.add("show");
+          startBgMusic();
+          setModal(
+            "دخلت الكوخ!",
+            "أنهيت المرحلة الثانية واختفى اللاعب داخل الكوخ. تقدر تفتح المرحلة الثالثة بالقائمة الرئيسية وتبقى محفوظة.",
+            [
+              { text: "فتح المرحلة الثالثة بالقائمة", className: "btn-unlock", onClick: unlockStage3ToMenu },
+              { text: "إعادة المرحلة الثانية", className: "btn-retry", onClick: startStage2 }
+            ]
+          );
         }
       }
 
       drawStage2(roadTopY);
-      s2RafId = requestAnimationFrame(loopStage2);
+      if (s2Active) {
+        s2RafId = requestAnimationFrame(loopStage2);
+      }
     }
 
     function backToStart() {
@@ -1185,8 +1301,9 @@
       stage1El.classList.remove("active");
       streetScene.classList.remove("active");
       stage2Screen.classList.remove("active");
+      stage3Screen.classList.remove("active");
       loseModal.classList.remove("show");
-      refreshStage2Button();
+      refreshStageButtons();
       startScreen.classList.remove("hidden");
     }
 
@@ -1194,10 +1311,13 @@
       if (s2Active) resizeCanvas();
     });
 
+    loadProgress();
+    ["easy", "medium", "hard"].forEach(m => {
+      document.getElementById("modeBtn-" + m).classList.toggle("selected", m === currentMode);
+    });
     updateS1Hud();
     updateS2Hud();
-    refreshStage2Button();
+    refreshStageButtons();
   </script>
 </body>
 </html>
- 
