@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>المرحلة الأولى - مراوغة</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: system-ui, Tahoma, Arial, sans-serif;
+      background: #07090f;
+      color: #f8fafc;
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: #090d16;
+      background-image: url("killer.jpg");
+      background-size: cover;
+      background-position: center;
+      overflow: hidden;
+    }
+
+    .scene::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.45);
+      pointer-events: none;
+    }
+
+    .hud {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 15;
+      background: rgba(10, 15, 28, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.75;
+    }
+    .hud-hearts { color: #fb7185; }
+    .hud-hits { color: #fbbf24; }
+
+    .dodge-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+    }
+
+    /* كل صورة يد محوّلة لدائرة بالكود ومكتوب عليها مراوغة...! */
+    .dodge-circle {
+      position: absolute;
+      width: 98px;
+      height: 98px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3px solid #f43f5e;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #3f0d16;
+      background-image: url("hand.jpg");
+      background-size: cover;
+      background-position: center;
+      padding: 0;
+    }
+
+    .dodge-circle:active {
+      transform: translate(-50%, -50%) scale(0.93);
+    }
+
+    .dodge-circle::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    .dodge-label {
+      position: relative;
+      z-index: 2;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      text-align: center;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+      pointer-events: none;
+      line-height: 1.2;
+      padding: 0 4px;
+    }
+
+    /* مشهد الولد يركض بالشارع عند إنهاء 200 ضغطة */
+    .chase-scene {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background-color: #0b101d;
+      background-image: url("street.jpg");
+      background-size: cover;
+      background-position: center;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 64px;
+    }
+    .chase-scene.active { display: flex; }
+
+    .runner-box {
+      background: rgba(9, 13, 24, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 18px 24px;
+      text-align: center;
+      max-width: 420px;
+      width: 92%;
+    }
+
+    .runner-anim {
+      display: inline-block;
+      font-size: 46px;
+      animation: runBob 0.42s infinite alternate ease-in-out;
+    }
+
+    @keyframes runBob {
+      from { transform: translateX(-16px) translateY(0); }
+      to { transform: translateX(16px) translateY(-8px); }
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(2, 6, 15, 0.88);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      text-align: center;
+    }
+    .modal.show { display: flex; }
+    .modal-card {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 22px;
+      max-width: 380px;
+      width: 100%;
+    }
+    .modal-card h2 { margin: 0 0 10px; font-size: 21px; color: #fb7185; }
+    .modal-card p { margin: 0 0 16px; color: #e2e8f0; font-size: 14px; line-height: 1.6; }
+
+    button.btn-retry {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      background: #22c55e;
+      color: #052e16;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" id="stage1">
+    <div class="hud">
+      <div class="hud-hearts">القلوب: <span id="heartsText">❤️❤️❤️❤️❤️</span></div>
+      <div class="hud-hits">الضغطات: <span id="hitsText">0</span> / 200</div>
+    </div>
+    <div class="dodge-layer" id="dodgeLayer"></div>
+  </div>
+
+  <div class="chase-scene" id="streetScene">
+    <div class="runner-box">
+      <div class="runner-anim">🏃‍♂️</div>
+      <h2 style="margin:8px 0 6px; font-size:20px; color:#4ade80;">انتهت المرحلة الأولى!</h2>
+      <p style="margin:0 0 14px; font-size:14px; color:#e2e8f0;">اللاعب يركض عبر الشارع هرباً...</p>
+      <button class="btn-retry" onclick="restartStage1()">إعادة المرحلة الأولى</button>
+    </div>
+  </div>
+
+  <div class="modal" id="loseModal">
+    <div class="modal-card">
+      <h2>انتهت القلوب!</h2>
+      <p>فاتتك المراوغة وخلصت قلوبك الخمسة.</p>
+      <button class="btn-retry" onclick="restartStage1()">إعادة المحاولة</button>
+    </div>
+  </div>
+
+  <script>
+    const TARGET_HITS = 200;
+    const MAX_HEARTS = 5;
+
+    const dodgeLayer = document.getElementById("dodgeLayer");
+    const heartsText = document.getElementById("heartsText");
+    const hitsText = document.getElementById("hitsText");
+    const streetScene = document.getElementById("streetScene");
+    const loseModal = document.getElementById("loseModal");
+
+    let hits = 0;
+    let hearts = MAX_HEARTS;
+    let playing = true;
+    let waveTimer = null;
+    let activeCircles = [];
+
+    function updateHud() {
+      heartsText.textContent = "❤️".repeat(Math.max(0, hearts));
+      hitsText.textContent = hits;
+    }
+
+    function clearCircles() {
+      for (const c of activeCircles) {
+        if (c.timeoutId) clearTimeout(c.timeoutId);
+        if (c.el && c.el.parentNode) c.el.parentNode.removeChild(c.el);
+      }
+      activeCircles = [];
+    }
+
+    function getProgress() {
+      return Math.min(1, hits / TARGET_HITS);
+    }
+
+    // عدد الدوائر يبدأ من 3 ويوصل إلى 7
+    function getBatchCount() {
+      const p = getProgress();
+      return Math.round(3 + p * 4);
+    }
+
+    // مدة بقاء الدائرة تبدأ من 5 ثوانٍ وتسرع تدريجياً حتى 3 ثوانٍ
+    function getCircleDurationMs() {
+      const p = getProgress();
+      return Math.round(5000 - p * 2000);
+    }
+
+    // فترة ظهور الموجات تبدأ من 5 ثوانٍ وتسرع تدريجياً حتى 3 ثوانٍ
+    function getWaveIntervalMs() {
+      const p = getProgress();
+      return Math.round(5000 - p * 2000);
+    }
+
+    function loseHeart() {
+      if (!playing) return;
+      hearts -= 1;
+      updateHud();
+      if (hearts <= 0) {
+        playing = false;
+        clearTimeout(waveTimer);
+        clearCircles();
+        loseModal.classList.add("show");
+      }
+    }
+
+    function spawnCircle() {
+      if (!playing) return;
+
+      const w = dodgeLayer.clientWidth;
+      const h = dodgeLayer.clientHeight;
+      const marginX = 68;
+      const topMargin = 105;
+      const bottomMargin = 70;
+
+      const x = marginX + Math.random() * Math.max(40, w - marginX * 2);
+      const y = topMargin + Math.random() * Math.max(40, h - topMargin - bottomMargin);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dodge-circle";
+      btn.style.left = `${x}px`;
+      btn.style.top = `${y}px`;
+
+      const label = document.createElement("span");
+      label.className = "dodge-label";
+      label.textContent = "مراوغة...!";
+      btn.appendChild(label);
+
+      const entry = { el: btn, timeoutId: null };
+
+      btn.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (!playing) return;
+        clearTimeout(entry.timeoutId);
+        btn.remove();
+        activeCircles = activeCircles.filter(item => item !== entry);
+
+        hits += 1;
+        updateHud();
+
+        if (hits >= TARGET_HITS) {
+          playing = false;
+          clearTimeout(waveTimer);
+          clearCircles();
+          streetScene.classList.add("active");
+        }
+      });
+
+      entry.timeoutId = setTimeout(() => {
+        btn.remove();
+        activeCircles = activeCircles.filter(item => item !== entry);
+        loseHeart();
+      }, getCircleDurationMs());
+
+      dodgeLayer.appendChild(btn);
+      activeCircles.push(entry);
+    }
+
+    function spawnWave() {
+      if (!playing) return;
+      const count = getBatchCount();
+      for (let i = 0; i < count; i++) {
+        spawnCircle();
+      }
+      waveTimer = setTimeout(spawnWave, getWaveIntervalMs());
+    }
+
+    function restartStage1() {
+      clearTimeout(waveTimer);
+      clearCircles();
+      hits = 0;
+      hearts = MAX_HEARTS;
+      playing = true;
+      loseModal.classList.remove("show");
+      streetScene.classList.remove("active");
+      updateHud();
+      spawnWave();
+    }
+
+    updateHud();
+    spawnWave();
+  </script>
+</body>
+</html>
