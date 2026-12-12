@@ -17,6 +17,66 @@
       color: #f8fafc;
     }
 
+    /* شاشة اختيار الطور قبل البدء */
+    .mode-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background:
+        linear-gradient(rgba(5, 8, 15, 0.72), rgba(5, 8, 15, 0.88)),
+        url("killer.jpg") center/cover no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .mode-screen.hidden { display: none; }
+
+    .mode-panel {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(13, 19, 34, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+    .mode-panel h1 {
+      margin: 0 0 16px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .mode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mode-rect {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(24, 34, 58, 0.95);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .mode-rect:active { transform: scale(0.98); }
+
+    .mode-rect.easy { border-color: rgba(34, 197, 94, 0.65); }
+    .mode-rect.medium { border-color: rgba(249, 115, 22, 0.65); }
+    .mode-rect.hard { border-color: rgba(239, 68, 68, 0.65); }
+
+    .mode-label-easy { color: #22c55e; font-size: 18px; font-weight: 900; }
+    .mode-label-medium { color: #f97316; font-size: 18px; font-weight: 900; }
+    .mode-label-hard { color: #ef4444; font-size: 18px; font-weight: 900; }
+    .knife-sticker { font-size: 24px; line-height: 1; }
+
     .scene {
       position: relative;
       width: 100%;
@@ -69,6 +129,22 @@
     }
     .hud-hearts { color: #fb7185; }
     .hud-hits { color: #fbbf24; }
+
+    .top-bar-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 15;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      cursor: pointer;
+    }
 
     .dodge-layer {
       position: absolute;
@@ -144,23 +220,11 @@
     }
 
     @keyframes runAcrossScreen {
-      0% {
-        left: -110px;
-        transform: translateY(0) scaleX(1);
-      }
-      25% {
-        transform: translateY(-14px) scaleX(1);
-      }
-      50% {
-        transform: translateY(0) scaleX(1);
-      }
-      75% {
-        transform: translateY(-14px) scaleX(1);
-      }
-      100% {
-        left: calc(100vw + 110px);
-        transform: translateY(0) scaleX(1);
-      }
+      0% { left: -110px; transform: translateY(0) scaleX(1); }
+      25% { transform: translateY(-14px) scaleX(1); }
+      50% { transform: translateY(0) scaleX(1); }
+      75% { transform: translateY(-14px) scaleX(1); }
+      100% { left: calc(100vw + 110px); transform: translateY(0) scaleX(1); }
     }
 
     .end-banner {
@@ -214,12 +278,34 @@
   </style>
 </head>
 <body>
+  <!-- شاشة اختيار الطور -->
+  <div class="mode-screen" id="modeScreen">
+    <div class="mode-panel">
+      <h1>اختر الطور</h1>
+      <div class="mode-list">
+        <button type="button" class="mode-rect easy" onclick="chooseMode('easy')">
+          <span class="mode-label-easy">الطور السهل</span>
+          <span class="knife-sticker">🔪</span>
+        </button>
+        <button type="button" class="mode-rect medium" onclick="chooseMode('medium')">
+          <span class="mode-label-medium">الطور المتوسط</span>
+          <span class="knife-sticker">🔪</span>
+        </button>
+        <button type="button" class="mode-rect hard" onclick="chooseMode('hard')">
+          <span class="mode-label-hard">الطور الصعب</span>
+          <span class="knife-sticker">🔪</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div class="miss-splat" id="missSplat"></div>
 
   <div class="scene" id="stage1">
+    <button type="button" class="top-bar-btn" onclick="backToModeSelect()">تغيير الطور</button>
     <div class="hud">
       <div class="hud-hearts">القلوب: <span id="heartsText">❤️❤️❤️❤️❤️</span></div>
-      <div class="hud-hits">الضغطات: <span id="hitsText">0</span> / 400</div>
+      <div class="hud-hits">الضغطات: <span id="hitsText">0</span> / <span id="targetText">200</span></div>
     </div>
     <div class="dodge-layer" id="dodgeLayer"></div>
   </div>
@@ -227,7 +313,7 @@
   <div class="chase-scene" id="streetScene">
     <div class="end-banner">
       <h2 style="margin:0 0 8px; font-size:19px; color:#4ade80;">انتهت المرحلة الأولى!</h2>
-      <button class="btn-retry" onclick="restartStage1()">إعادة المرحلة الأولى</button>
+      <button type="button" class="btn-retry" onclick="restartStage1()">إعادة المرحلة الأولى</button>
     </div>
     <div class="running-sticker">🏃‍♂️</div>
   </div>
@@ -236,30 +322,58 @@
     <div class="modal-card">
       <h2>انتهت القلوب!</h2>
       <p>فاتتك المراوغة وخلصت قلوبك الخمسة.</p>
-      <button class="btn-retry" onclick="restartStage1()">إعادة المحاولة</button>
+      <button type="button" class="btn-retry" onclick="restartStage1()">إعادة المحاولة</button>
     </div>
   </div>
 
-  <!-- ملفات الصوت الخاصة بك: ارفع music.mp3 و run.mp3 بجانب index.html -->
   <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
   <audio id="runSound" src="run.mp3" loop preload="auto"></audio>
 
   <script>
-    const TARGET_HITS = 400;
+    const MODE_CONFIG = {
+      easy: {
+        targetHits: 200,
+        startPer5s: 3,
+        endPer5s: 10,
+        buttonLifeMs: 4000,
+        startCycleMs: 5000,
+        endCycleMs: 3600
+      },
+      medium: {
+        targetHits: 300,
+        startPer5s: 4,
+        endPer5s: 15,
+        buttonLifeMs: 2200,
+        startCycleMs: 5000,
+        endCycleMs: 3200
+      },
+      hard: {
+        targetHits: 400,
+        startPer5s: 5,
+        endPer5s: 20,
+        buttonLifeMs: 1450,
+        startCycleMs: 5000,
+        endCycleMs: 3000
+      }
+    };
+
     const MAX_HEARTS = 5;
 
+    const modeScreen = document.getElementById("modeScreen");
     const dodgeLayer = document.getElementById("dodgeLayer");
     const heartsText = document.getElementById("heartsText");
     const hitsText = document.getElementById("hitsText");
+    const targetText = document.getElementById("targetText");
     const streetScene = document.getElementById("streetScene");
     const loseModal = document.getElementById("loseModal");
     const missSplat = document.getElementById("missSplat");
     const bgMusic = document.getElementById("bgMusic");
     const runSound = document.getElementById("runSound");
 
+    let currentMode = "easy";
     let hits = 0;
     let hearts = MAX_HEARTS;
-    let playing = true;
+    let playing = false;
     let cycleTimer = null;
     let spawnTimers = [];
     let activeCircles = [];
@@ -271,18 +385,14 @@
           const AudioContextClass = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AudioContextClass();
         }
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(620, audioCtx.currentTime);
         osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.06);
-
         gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
-
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start();
@@ -306,8 +416,10 @@
     }
 
     function updateHud() {
+      const cfg = MODE_CONFIG[currentMode];
       heartsText.textContent = "❤️".repeat(Math.max(0, hearts));
       hitsText.textContent = hits;
+      targetText.textContent = cfg.targetHits;
     }
 
     function clearAllTimersAndCircles() {
@@ -323,35 +435,34 @@
     }
 
     function getProgress() {
-      return Math.min(1, hits / TARGET_HITS);
+      const cfg = MODE_CONFIG[currentMode];
+      return Math.min(1, hits / cfg.targetHits);
     }
 
-    // عدد الأزرار خلال الدورة يبدأ من 5 ويوصل إلى 12
-    function getButtonsPerCycle() {
-      const p = getProgress();
-      return Math.round(5 + p * 7);
-    }
-
-    // طول الدورة يبدأ من 5000ms (5 ثوانٍ) ويقل تدريجياً إلى 3000ms (3 ثوانٍ)
     function getCycleDurationMs() {
+      const cfg = MODE_CONFIG[currentMode];
       const p = getProgress();
-      return Math.round(5000 - p * 2000);
+      return Math.round(cfg.startCycleMs - p * (cfg.startCycleMs - cfg.endCycleMs));
     }
 
-    // وقت بقاء الزر الواحد قبل أن يضيع (يقل تدريجياً مع الصعوبة)
+    function getButtonsForCycle(cycleMs) {
+      const cfg = MODE_CONFIG[currentMode];
+      const p = getProgress();
+      const ratePer5s = cfg.startPer5s + p * (cfg.endPer5s - cfg.startPer5s);
+      return Math.max(1, Math.round(ratePer5s * (cycleMs / 5000)));
+    }
+
     function getButtonLifeMs() {
+      const cfg = MODE_CONFIG[currentMode];
+      if (currentMode === "easy") return cfg.buttonLifeMs;
       const p = getProgress();
-      return Math.round(1450 - p * 650);
-    }
-
-    function showMissBlood() {
-      missSplat.classList.add("active");
+      return Math.round(cfg.buttonLifeMs - p * 450);
     }
 
     function loseHeart() {
       if (!playing) return;
       hearts -= 1;
-      showMissBlood();
+      missSplat.classList.add("active");
       updateHud();
       if (hearts <= 0) {
         playing = false;
@@ -399,7 +510,8 @@
         hits += 1;
         updateHud();
 
-        if (hits >= TARGET_HITS) {
+        const cfg = MODE_CONFIG[currentMode];
+        if (hits >= cfg.targetHits) {
           playing = false;
           clearAllTimersAndCircles();
           startRunSound();
@@ -421,12 +533,11 @@
       if (!playing) return;
 
       const cycleMs = getCycleDurationMs();
-      const count = getButtonsPerCycle();
+      const count = getButtonsForCycle(cycleMs);
 
       for (let i = 0; i < count; i++) {
-        // توزيع الأزرار بأوقات مختلفة خلال الدورة مع قليل من العشوائية
         const baseSlot = (cycleMs / count) * i;
-        const jitter = (Math.random() - 0.5) * (cycleMs / count) * 0.45;
+        const jitter = (Math.random() - 0.5) * (cycleMs / count) * 0.4;
         const delay = Math.max(0, Math.min(cycleMs - 120, Math.round(baseSlot + jitter)));
 
         const tid = setTimeout(() => {
@@ -436,6 +547,21 @@
       }
 
       cycleTimer = setTimeout(scheduleCycle, cycleMs);
+    }
+
+    function chooseMode(mode) {
+      currentMode = mode;
+      modeScreen.classList.add("hidden");
+      restartStage1();
+    }
+
+    function backToModeSelect() {
+      playing = false;
+      clearAllTimersAndCircles();
+      stopRunSound();
+      streetScene.classList.remove("active");
+      loseModal.classList.remove("show");
+      modeScreen.classList.remove("hidden");
     }
 
     function restartStage1() {
@@ -452,7 +578,7 @@
     }
 
     updateHud();
-    scheduleCycle();
   </script>
 </body>
 </html>
+ 
