@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>مغامرة المراوغة - المرحلة الأولى</title>
+  <title>مغامرة المراوغة</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -17,42 +17,53 @@
       color: #f8fafc;
     }
 
-    /* شاشة اختيار الطور */
-    .mode-screen {
+    /* شاشة البداية: الأطوار فوق والمراحل جواها */
+    .start-screen {
       position: fixed;
       inset: 0;
       z-index: 50;
       background:
-        linear-gradient(rgba(11, 18, 32, 0.78), rgba(11, 18, 32, 0.92)),
+        linear-gradient(rgba(11, 18, 32, 0.8), rgba(11, 18, 32, 0.94)),
         url("bg.jpg") center/cover no-repeat;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 16px;
+      overflow-y: auto;
     }
-    .mode-screen.hidden { display: none; }
+    .start-screen.hidden { display: none; }
 
-    .mode-panel {
+    .start-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       background: #131d33;
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 22px;
-      padding: 22px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      text-align: center;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
     }
-    .mode-panel h1 {
-      margin: 0 0 16px;
-      font-size: 22px;
+
+    .section-box {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .section-box:last-child { margin-bottom: 0; }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 19px;
       font-weight: 900;
+      text-align: center;
       color: #f8fafc;
     }
 
     .mode-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .mode-rect {
@@ -62,21 +73,53 @@
       justify-content: space-between;
       background: #1e293b;
       border: 2px solid rgba(255, 255, 255, 0.16);
-      border-radius: 14px;
-      padding: 14px 18px;
+      border-radius: 13px;
+      padding: 12px 16px;
       cursor: pointer;
-      transition: transform 0.1s ease;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
     }
     .mode-rect:active { transform: scale(0.98); }
 
-    .mode-rect.easy { border-color: rgba(34, 197, 94, 0.75); }
-    .mode-rect.medium { border-color: rgba(249, 115, 22, 0.75); }
-    .mode-rect.hard { border-color: rgba(239, 68, 68, 0.75); }
+    .mode-rect.easy { border-color: rgba(34, 197, 94, 0.7); }
+    .mode-rect.medium { border-color: rgba(249, 115, 22, 0.7); }
+    .mode-rect.hard { border-color: rgba(239, 68, 68, 0.7); }
 
-    .mode-label-easy { color: #22c55e; font-size: 18px; font-weight: 900; }
-    .mode-label-medium { color: #f97316; font-size: 18px; font-weight: 900; }
-    .mode-label-hard { color: #ef4444; font-size: 18px; font-weight: 900; }
-    .knife-sticker { font-size: 24px; line-height: 1; }
+    .mode-rect.selected {
+      box-shadow: 0 0 0 2px #f8fafc inset;
+      background: #273549;
+    }
+
+    .mode-label-easy { color: #22c55e; font-size: 17px; font-weight: 900; }
+    .mode-label-medium { color: #f97316; font-size: 17px; font-weight: 900; }
+    .mode-label-hard { color: #ef4444; font-size: 17px; font-weight: 900; }
+    .knife-sticker { font-size: 22px; line-height: 1; }
+
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stage-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    .stage-btn.ready {
+      background: #22c55e;
+      color: #052e16;
+      border-color: #86efac;
+      grid-column: span 2;
+    }
+    .stage-btn.pending {
+      opacity: 0.75;
+    }
 
     .scene {
       position: relative;
@@ -195,7 +238,6 @@
       padding: 0 4px;
     }
 
-    /* مشهد اللاعب يجري عبر الشاشة */
     .chase-scene {
       display: none;
       position: fixed;
@@ -277,23 +319,36 @@
   </style>
 </head>
 <body>
-  <!-- شاشة اختيار الطور -->
-  <div class="mode-screen" id="modeScreen">
-    <div class="mode-panel">
-      <h1>اختر الطور</h1>
-      <div class="mode-list">
-        <button type="button" class="mode-rect easy" onclick="chooseMode('easy')">
-          <span class="mode-label-easy">الطور السهل</span>
-          <span class="knife-sticker">🔪</span>
-        </button>
-        <button type="button" class="mode-rect medium" onclick="chooseMode('medium')">
-          <span class="mode-label-medium">الطور المتوسط</span>
-          <span class="knife-sticker">🔪</span>
-        </button>
-        <button type="button" class="mode-rect hard" onclick="chooseMode('hard')">
-          <span class="mode-label-hard">الطور الصعب</span>
-          <span class="knife-sticker">🔪</span>
-        </button>
+  <!-- خانة البداية: الأطوار فوق والمراحل جواها -->
+  <div class="start-screen" id="startScreen">
+    <div class="start-card">
+      <div class="section-box">
+        <h2 class="section-title">الأطوار</h2>
+        <div class="mode-list">
+          <button type="button" class="mode-rect easy selected" id="modeBtn-easy" onclick="selectMode('easy')">
+            <span class="mode-label-easy">الطور السهل</span>
+            <span class="knife-sticker">🔪</span>
+          </button>
+          <button type="button" class="mode-rect medium" id="modeBtn-medium" onclick="selectMode('medium')">
+            <span class="mode-label-medium">الطور المتوسط</span>
+            <span class="knife-sticker">🔪</span>
+          </button>
+          <button type="button" class="mode-rect hard" id="modeBtn-hard" onclick="selectMode('hard')">
+            <span class="mode-label-hard">الطور الصعب</span>
+            <span class="knife-sticker">🔪</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <h2 class="section-title">المراحل</h2>
+        <div class="stages-grid">
+          <button type="button" class="stage-btn ready" onclick="launchStage(1)">ابدأ المرحلة الأولى</button>
+          <button type="button" class="stage-btn pending" onclick="launchStage(2)">المرحلة الثانية</button>
+          <button type="button" class="stage-btn pending" onclick="launchStage(3)">المرحلة الثالثة</button>
+          <button type="button" class="stage-btn pending" onclick="launchStage(4)">المرحلة الرابعة</button>
+          <button type="button" class="stage-btn pending" onclick="launchStage(5)">المرحلة الخامسة</button>
+        </div>
       </div>
     </div>
   </div>
@@ -301,7 +356,7 @@
   <div class="miss-splat" id="missSplat"></div>
 
   <div class="scene" id="stage1">
-    <button type="button" class="top-bar-btn" onclick="backToModeSelect()">تغيير الطور</button>
+    <button type="button" class="top-bar-btn" onclick="backToStart()">القائمة الرئيسية</button>
     <div class="hud">
       <div class="hud-hearts">القلوب: <span id="heartsText">❤️❤️❤️❤️❤️</span></div>
       <div class="hud-hits">الضغطات: <span id="hitsText">0</span> / <span id="targetText">200</span></div>
@@ -319,13 +374,12 @@
 
   <div class="modal" id="loseModal">
     <div class="modal-card">
-      <h2>انتهت القلوب!</h2>
-      <p>فاتتك المراوغة وخلصت قلوبك الخمسة.</p>
-      <button type="button" class="btn-retry" onclick="restartStage1()">إعادة المحاولة</button>
+      <h2 id="modalTitle">انتهت القلوب!</h2>
+      <p id="modalDesc">فاتتك المراوغة وخلصت قلوبك الخمسة.</p>
+      <button type="button" class="btn-retry" id="modalActionBtn" onclick="restartStage1()">إعادة المحاولة</button>
     </div>
   </div>
 
-  <!-- ملفات الصوت الخاصة بك: ارفع music.mp3 و run.mp3 بجانب index.html -->
   <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
   <audio id="runSound" src="run.mp3" loop preload="auto"></audio>
 
@@ -359,13 +413,16 @@
 
     const MAX_HEARTS = 5;
 
-    const modeScreen = document.getElementById("modeScreen");
+    const startScreen = document.getElementById("startScreen");
     const dodgeLayer = document.getElementById("dodgeLayer");
     const heartsText = document.getElementById("heartsText");
     const hitsText = document.getElementById("hitsText");
     const targetText = document.getElementById("targetText");
     const streetScene = document.getElementById("streetScene");
     const loseModal = document.getElementById("loseModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalDesc = document.getElementById("modalDesc");
+    const modalActionBtn = document.getElementById("modalActionBtn");
     const missSplat = document.getElementById("missSplat");
     const bgMusic = document.getElementById("bgMusic");
     const runSound = document.getElementById("runSound");
@@ -413,6 +470,32 @@
     function stopRunSound() {
       runSound.pause();
       runSound.currentTime = 0;
+    }
+
+    function selectMode(mode) {
+      playClickSound();
+      currentMode = mode;
+      ["easy", "medium", "hard"].forEach(m => {
+        document.getElementById("modeBtn-" + m).classList.toggle("selected", m === mode);
+      });
+      updateHud();
+    }
+
+    function launchStage(stageNum) {
+      playClickSound();
+      startBgMusic();
+      if (stageNum === 1) {
+        startScreen.classList.add("hidden");
+        restartStage1();
+        return;
+      }
+      modalTitle.textContent = "المرحلة " + stageNum;
+      modalDesc.textContent = "هاي المرحلة راح نبرمجها وندمجها من نكمل شرحها بعد المرحلة الأولى.";
+      modalActionBtn.textContent = "حسناً";
+      modalActionBtn.onclick = () => {
+        loseModal.classList.remove("show");
+      };
+      loseModal.classList.add("show");
     }
 
     function updateHud() {
@@ -468,6 +551,10 @@
         playing = false;
         clearAllTimersAndCircles();
         stopRunSound();
+        modalTitle.textContent = "انتهت القلوب!";
+        modalDesc.textContent = "فاتتك المراوغة وخلصت قلوبك الخمسة.";
+        modalActionBtn.textContent = "إعادة المحاولة";
+        modalActionBtn.onclick = restartStage1;
         loseModal.classList.add("show");
       }
     }
@@ -549,20 +636,13 @@
       cycleTimer = setTimeout(scheduleCycle, cycleMs);
     }
 
-    function chooseMode(mode) {
-      currentMode = mode;
-      modeScreen.classList.add("hidden");
-      startBgMusic();
-      restartStage1();
-    }
-
-    function backToModeSelect() {
+    function backToStart() {
       playing = false;
       clearAllTimersAndCircles();
       stopRunSound();
       streetScene.classList.remove("active");
       loseModal.classList.remove("show");
-      modeScreen.classList.remove("hidden");
+      startScreen.classList.remove("hidden");
     }
 
     function restartStage1() {
@@ -582,3 +662,4 @@
   </script>
 </body>
 </html>
+ 
