@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>مغامرة المراوغة</title>
+  <title>مغامرة المراوغة - المراحل</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -21,7 +21,7 @@
     .start-screen {
       position: fixed;
       inset: 0;
-      z-index: 50;
+      z-index: 60;
       background:
         linear-gradient(rgba(11, 18, 32, 0.8), rgba(11, 18, 32, 0.94)),
         url("bg.jpg") center/cover no-repeat;
@@ -35,7 +35,7 @@
 
     .start-card {
       width: 100%;
-      max-width: 460px;
+      max-width: 470px;
       background: #131d33;
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 22px;
@@ -44,7 +44,7 @@
     }
 
     .section-box {
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
       padding: 14px;
@@ -76,14 +76,12 @@
       border-radius: 13px;
       padding: 12px 16px;
       cursor: pointer;
-      transition: transform 0.1s ease, box-shadow 0.15s ease;
+      transition: transform 0.1s ease;
     }
     .mode-rect:active { transform: scale(0.98); }
-
     .mode-rect.easy { border-color: rgba(34, 197, 94, 0.7); }
     .mode-rect.medium { border-color: rgba(249, 115, 22, 0.7); }
     .mode-rect.hard { border-color: rgba(239, 68, 68, 0.7); }
-
     .mode-rect.selected {
       box-shadow: 0 0 0 2px #f8fafc inset;
       background: #273549;
@@ -105,7 +103,7 @@
       border-radius: 12px;
       padding: 11px 12px;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
       background: #1e293b;
@@ -115,13 +113,19 @@
       background: #22c55e;
       color: #052e16;
       border-color: #86efac;
-      grid-column: span 2;
     }
-    .stage-btn.pending {
-      opacity: 0.75;
+    .stage-btn.unlocked {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #7dd3fc;
+    }
+    .stage-btn.locked, .stage-btn.pending {
+      opacity: 0.65;
     }
 
+    /* المرحلة الأولى */
     .scene {
+      display: none;
       position: relative;
       width: 100%;
       height: 100%;
@@ -131,6 +135,7 @@
       background-position: center;
       overflow: hidden;
     }
+    .scene.active { display: block; }
 
     .scene::before {
       content: "";
@@ -140,7 +145,6 @@
       pointer-events: none;
     }
 
-    /* أثر أحمر خلف الأزرار عند تضييع زر */
     .miss-splat {
       position: fixed;
       inset: 0;
@@ -158,30 +162,30 @@
 
     .hud {
       position: fixed;
-      top: 14px;
-      right: 14px;
-      z-index: 15;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
       background: rgba(15, 23, 42, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 14px;
-      padding: 10px 14px;
-      font-size: 14px;
+      padding: 8px 13px;
+      font-size: 13px;
       font-weight: 800;
-      line-height: 1.75;
+      line-height: 1.65;
     }
     .hud-hearts { color: #fb7185; }
     .hud-hits { color: #fbbf24; }
 
     .top-bar-btn {
       position: fixed;
-      top: 14px;
-      left: 14px;
-      z-index: 15;
+      top: 12px;
+      left: 12px;
+      z-index: 20;
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 12px;
-      padding: 9px 13px;
+      padding: 8px 12px;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       background: rgba(15, 23, 42, 0.9);
       color: #f8fafc;
@@ -213,11 +217,7 @@
       background-position: center;
       padding: 0;
     }
-
-    .dodge-circle:active {
-      transform: translate(-50%, -50%) scale(0.92);
-    }
-
+    .dodge-circle:active { transform: translate(-50%, -50%) scale(0.92); }
     .dodge-circle::after {
       content: "";
       position: absolute;
@@ -242,7 +242,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 25;
+      z-index: 35;
       background-color: #0f172a;
       background-image: url("chase-bg.jpg");
       background-size: cover;
@@ -273,20 +273,76 @@
       top: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 18px;
       padding: 14px 20px;
       text-align: center;
-      z-index: 26;
+      z-index: 36;
       max-width: 92vw;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
     }
+
+    /* المرحلة الثانية: شارع 2D ليلي مع سيارات وعلامات وكوخ */
+    .stage2-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: #060b16;
+      overflow: hidden;
+    }
+    .stage2-screen.active { display: block; }
+
+    #stage2Canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .rotate-tip {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .jump-btn {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      z-index: 43;
+      border: 2px solid #7dd3fc;
+      border-radius: 16px;
+      padding: 12px 22px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      background: rgba(2, 132, 199, 0.92);
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+    .jump-btn:active { transform: scale(0.95); }
 
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 30;
+      z-index: 70;
       background: rgba(11, 18, 32, 0.88);
       align-items: center;
       justify-content: center;
@@ -299,7 +355,7 @@
       border: 1px solid #334155;
       border-radius: 18px;
       padding: 22px;
-      max-width: 380px;
+      max-width: 390px;
       width: 100%;
     }
     .modal-card h2 { margin: 0 0 10px; font-size: 21px; color: #fb7185; }
@@ -314,6 +370,17 @@
       font-weight: 800;
       background: #22c55e;
       color: #052e16;
+      cursor: pointer;
+    }
+    button.btn-unlock {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      background: #38bdf8;
+      color: #082f49;
       cursor: pointer;
     }
   </style>
@@ -343,8 +410,8 @@
       <div class="section-box">
         <h2 class="section-title">المراحل</h2>
         <div class="stages-grid">
-          <button type="button" class="stage-btn ready" onclick="launchStage(1)">ابدأ المرحلة الأولى</button>
-          <button type="button" class="stage-btn pending" onclick="launchStage(2)">المرحلة الثانية</button>
+          <button type="button" class="stage-btn ready" onclick="launchStage(1)">المرحلة الأولى</button>
+          <button type="button" class="stage-btn locked" id="stageBtn-2" onclick="launchStage(2)">🔒 المرحلة الثانية</button>
           <button type="button" class="stage-btn pending" onclick="launchStage(3)">المرحلة الثالثة</button>
           <button type="button" class="stage-btn pending" onclick="launchStage(4)">المرحلة الرابعة</button>
           <button type="button" class="stage-btn pending" onclick="launchStage(5)">المرحلة الخامسة</button>
@@ -355,21 +422,38 @@
 
   <div class="miss-splat" id="missSplat"></div>
 
+  <!-- المرحلة الأولى -->
   <div class="scene" id="stage1">
     <button type="button" class="top-bar-btn" onclick="backToStart()">القائمة الرئيسية</button>
     <div class="hud">
-      <div class="hud-hearts">القلوب: <span id="heartsText">❤️❤️❤️❤️❤️</span></div>
-      <div class="hud-hits">الضغطات: <span id="hitsText">0</span> / <span id="targetText">200</span></div>
+      <div class="hud-hearts">القلوب: <span id="s1Hearts">❤️❤️❤️❤️❤️</span></div>
+      <div class="hud-hits">الضغطات: <span id="s1Hits">0</span> / <span id="s1Target">200</span></div>
     </div>
     <div class="dodge-layer" id="dodgeLayer"></div>
   </div>
 
+  <!-- نهاية المرحلة الأولى وزر فتح المرحلة الثانية في القائمة الرئيسية -->
   <div class="chase-scene" id="streetScene">
     <div class="end-banner">
-      <h2 style="margin:0 0 8px; font-size:19px; color:#4ade80;">انتهت المرحلة الأولى!</h2>
-      <button type="button" class="btn-retry" onclick="restartStage1()">إعادة المرحلة الأولى</button>
+      <h2 style="margin:0; font-size:19px; color:#4ade80;">انتهت المرحلة الأولى!</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+        <button type="button" class="btn-unlock" onclick="unlockStage2ToMenu()">فتح المرحلة الثانية في القائمة</button>
+        <button type="button" class="btn-retry" onclick="restartStage1()">إعادة المرحلة الأولى</button>
+      </div>
     </div>
     <div class="running-sticker">🏃‍♂️</div>
+  </div>
+
+  <!-- المرحلة الثانية: شارع 2D ليلي -->
+  <div class="stage2-screen" id="stage2Screen">
+    <button type="button" class="top-bar-btn" onclick="backToStart()">القائمة الرئيسية</button>
+    <div class="hud">
+      <div class="hud-hearts">القلوب: <span id="s2Hearts">❤️❤️❤️❤️❤️</span></div>
+      <div class="hud-hits">الخطوات: <span id="s2Steps">0</span> / 1500</div>
+    </div>
+    <canvas id="stage2Canvas"></canvas>
+    <button type="button" class="jump-btn" id="jumpBtn">قفز ⬆️</button>
+    <div class="rotate-tip" id="rotateTip">يفضل تدوير الشاشة بالعرض للمرحلة الثانية</div>
   </div>
 
   <div class="modal" id="loseModal">
@@ -391,7 +475,9 @@
         endPer5s: 10,
         buttonLifeMs: 4000,
         startCycleMs: 5000,
-        endCycleMs: 3600
+        endCycleMs: 3600,
+        s2StartSpeed: 5,
+        s2EndSpeed: 10
       },
       medium: {
         targetHits: 300,
@@ -399,7 +485,9 @@
         endPer5s: 15,
         buttonLifeMs: 2200,
         startCycleMs: 5000,
-        endCycleMs: 3200
+        endCycleMs: 3200,
+        s2StartSpeed: 7,
+        s2EndSpeed: 13
       },
       hard: {
         targetHits: 400,
@@ -407,18 +495,32 @@
         endPer5s: 20,
         buttonLifeMs: 1450,
         startCycleMs: 5000,
-        endCycleMs: 3000
+        endCycleMs: 3000,
+        s2StartSpeed: 10,
+        s2EndSpeed: 15
       }
     };
 
     const MAX_HEARTS = 5;
+    const S2_GOAL_STEPS = 1500;
 
     const startScreen = document.getElementById("startScreen");
+    const stage1El = document.getElementById("stage1");
+    const stageBtn2 = document.getElementById("stageBtn-2");
     const dodgeLayer = document.getElementById("dodgeLayer");
-    const heartsText = document.getElementById("heartsText");
-    const hitsText = document.getElementById("hitsText");
-    const targetText = document.getElementById("targetText");
+    const s1HeartsEl = document.getElementById("s1Hearts");
+    const s1HitsEl = document.getElementById("s1Hits");
+    const s1TargetEl = document.getElementById("s1Target");
     const streetScene = document.getElementById("streetScene");
+
+    const stage2Screen = document.getElementById("stage2Screen");
+    const s2HeartsEl = document.getElementById("s2Hearts");
+    const s2StepsEl = document.getElementById("s2Steps");
+    const canvas = document.getElementById("stage2Canvas");
+    const ctx = canvas.getContext("2d");
+    const jumpBtn = document.getElementById("jumpBtn");
+    const rotateTip = document.getElementById("rotateTip");
+
     const loseModal = document.getElementById("loseModal");
     const modalTitle = document.getElementById("modalTitle");
     const modalDesc = document.getElementById("modalDesc");
@@ -427,14 +529,39 @@
     const bgMusic = document.getElementById("bgMusic");
     const runSound = document.getElementById("runSound");
 
+    const nightBgImg = new Image();
+    nightBgImg.src = "chase-bg.jpg";
+
     let currentMode = "easy";
-    let hits = 0;
-    let hearts = MAX_HEARTS;
-    let playing = false;
+    let stage2Unlocked = false;
+
+    // حالة المرحلة الأولى
+    let s1Hits = 0;
+    let s1Hearts = MAX_HEARTS;
+    let s1Playing = false;
     let cycleTimer = null;
     let spawnTimers = [];
     let activeCircles = [];
     let audioCtx = null;
+
+    // حالة المرحلة الثانية
+    let s2Active = false;
+    let s2Hearts = MAX_HEARTS;
+    let s2Steps = 0;
+    let lastStepSpawned = 0;
+    let roadScroll = 0;
+    let obstacles = [];
+    let cabinSpawned = false;
+    let cabinX = 0;
+    let playerEnteringCabin = false;
+    let playerHidden = false;
+    let playerX = 120;
+    let playerYOffset = 0;
+    let playerVy = 0;
+    let isJumping = false;
+    let invulnTimer = 0;
+    let lastFrameTime = 0;
+    let s2RafId = null;
 
     function playClickSound() {
       try {
@@ -472,40 +599,82 @@
       runSound.currentTime = 0;
     }
 
+    function refreshStage2Button() {
+      if (stage2Unlocked) {
+        stageBtn2.textContent = "المرحلة الثانية (مفتوحة)";
+        stageBtn2.classList.remove("locked");
+        stageBtn2.classList.add("unlocked");
+      } else {
+        stageBtn2.textContent = "🔒 المرحلة الثانية";
+        stageBtn2.classList.remove("unlocked");
+        stageBtn2.classList.add("locked");
+      }
+    }
+
+    function unlockStage2ToMenu() {
+      playClickSound();
+      stage2Unlocked = true;
+      refreshStage2Button();
+      stopRunSound();
+      streetScene.classList.remove("active");
+      stage1El.classList.remove("active");
+      startScreen.classList.remove("hidden");
+    }
+
     function selectMode(mode) {
       playClickSound();
       currentMode = mode;
       ["easy", "medium", "hard"].forEach(m => {
         document.getElementById("modeBtn-" + m).classList.toggle("selected", m === mode);
       });
-      updateHud();
+      updateS1Hud();
+      updateS2Hud();
     }
 
     function launchStage(stageNum) {
       playClickSound();
-      startBgMusic();
       if (stageNum === 1) {
         startScreen.classList.add("hidden");
+        stage2Screen.classList.remove("active");
+        stopStage2();
+        stage1El.classList.add("active");
+        startBgMusic();
         restartStage1();
         return;
       }
+      if (stageNum === 2) {
+        if (!stage2Unlocked) {
+          modalTitle.textContent = "المرحلة الثانية مقفولة";
+          modalDesc.textContent = "أنهِ المرحلة الأولى أولاً وافتح المرحلة الثانية في القائمة الرئيسية.";
+          modalActionBtn.textContent = "حسناً";
+          modalActionBtn.onclick = () => loseModal.classList.remove("show");
+          loseModal.classList.add("show");
+          return;
+        }
+        startScreen.classList.add("hidden");
+        stage1El.classList.remove("active");
+        streetScene.classList.remove("active");
+        clearS1TimersAndCircles();
+        startStage2();
+        return;
+      }
+
       modalTitle.textContent = "المرحلة " + stageNum;
-      modalDesc.textContent = "هاي المرحلة راح نبرمجها وندمجها من نكمل شرحها بعد المرحلة الأولى.";
+      modalDesc.textContent = "هاي المرحلة راح نبرمجها وندمجها من نكمل شرحها.";
       modalActionBtn.textContent = "حسناً";
-      modalActionBtn.onclick = () => {
-        loseModal.classList.remove("show");
-      };
+      modalActionBtn.onclick = () => loseModal.classList.remove("show");
       loseModal.classList.add("show");
     }
 
-    function updateHud() {
+    // --- كود المرحلة الأولى ---
+    function updateS1Hud() {
       const cfg = MODE_CONFIG[currentMode];
-      heartsText.textContent = "❤️".repeat(Math.max(0, hearts));
-      hitsText.textContent = hits;
-      targetText.textContent = cfg.targetHits;
+      s1HeartsEl.textContent = "❤️".repeat(Math.max(0, s1Hearts));
+      s1HitsEl.textContent = s1Hits;
+      s1TargetEl.textContent = cfg.targetHits;
     }
 
-    function clearAllTimersAndCircles() {
+    function clearS1TimersAndCircles() {
       clearTimeout(cycleTimer);
       cycleTimer = null;
       for (const id of spawnTimers) clearTimeout(id);
@@ -517,39 +686,36 @@
       activeCircles = [];
     }
 
-    function getProgress() {
+    function getS1Progress() {
       const cfg = MODE_CONFIG[currentMode];
-      return Math.min(1, hits / cfg.targetHits);
+      return Math.min(1, s1Hits / cfg.targetHits);
     }
 
     function getCycleDurationMs() {
       const cfg = MODE_CONFIG[currentMode];
-      const p = getProgress();
-      return Math.round(cfg.startCycleMs - p * (cfg.startCycleMs - cfg.endCycleMs));
+      return Math.round(cfg.startCycleMs - getS1Progress() * (cfg.startCycleMs - cfg.endCycleMs));
     }
 
     function getButtonsForCycle(cycleMs) {
       const cfg = MODE_CONFIG[currentMode];
-      const p = getProgress();
-      const ratePer5s = cfg.startPer5s + p * (cfg.endPer5s - cfg.startPer5s);
+      const ratePer5s = cfg.startPer5s + getS1Progress() * (cfg.endPer5s - cfg.startPer5s);
       return Math.max(1, Math.round(ratePer5s * (cycleMs / 5000)));
     }
 
     function getButtonLifeMs() {
       const cfg = MODE_CONFIG[currentMode];
       if (currentMode === "easy") return cfg.buttonLifeMs;
-      const p = getProgress();
-      return Math.round(cfg.buttonLifeMs - p * 450);
+      return Math.round(cfg.buttonLifeMs - getS1Progress() * 450);
     }
 
-    function loseHeart() {
-      if (!playing) return;
-      hearts -= 1;
+    function loseS1Heart() {
+      if (!s1Playing) return;
+      s1Hearts -= 1;
       missSplat.classList.add("active");
-      updateHud();
-      if (hearts <= 0) {
-        playing = false;
-        clearAllTimersAndCircles();
+      updateS1Hud();
+      if (s1Hearts <= 0) {
+        s1Playing = false;
+        clearS1TimersAndCircles();
         stopRunSound();
         modalTitle.textContent = "انتهت القلوب!";
         modalDesc.textContent = "فاتتك المراوغة وخلصت قلوبك الخمسة.";
@@ -560,7 +726,7 @@
     }
 
     function spawnSingleButton() {
-      if (!playing) return;
+      if (!s1Playing) return;
 
       const w = dodgeLayer.clientWidth;
       const h = dodgeLayer.clientHeight;
@@ -586,7 +752,7 @@
 
       btn.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
-        if (!playing) return;
+        if (!s1Playing) return;
         startBgMusic();
         playClickSound();
 
@@ -594,13 +760,13 @@
         btn.remove();
         activeCircles = activeCircles.filter(item => item !== entry);
 
-        hits += 1;
-        updateHud();
+        s1Hits += 1;
+        updateS1Hud();
 
         const cfg = MODE_CONFIG[currentMode];
-        if (hits >= cfg.targetHits) {
-          playing = false;
-          clearAllTimersAndCircles();
+        if (s1Hits >= cfg.targetHits) {
+          s1Playing = false;
+          clearS1TimersAndCircles();
           startRunSound();
           streetScene.classList.add("active");
         }
@@ -609,7 +775,7 @@
       entry.timeoutId = setTimeout(() => {
         btn.remove();
         activeCircles = activeCircles.filter(item => item !== entry);
-        loseHeart();
+        loseS1Heart();
       }, getButtonLifeMs());
 
       dodgeLayer.appendChild(btn);
@@ -617,8 +783,7 @@
     }
 
     function scheduleCycle() {
-      if (!playing) return;
-
+      if (!s1Playing) return;
       const cycleMs = getCycleDurationMs();
       const count = getButtonsForCycle(cycleMs);
 
@@ -626,39 +791,412 @@
         const baseSlot = (cycleMs / count) * i;
         const jitter = (Math.random() - 0.5) * (cycleMs / count) * 0.4;
         const delay = Math.max(0, Math.min(cycleMs - 120, Math.round(baseSlot + jitter)));
-
-        const tid = setTimeout(() => {
-          spawnSingleButton();
-        }, delay);
+        const tid = setTimeout(() => spawnSingleButton(), delay);
         spawnTimers.push(tid);
       }
 
       cycleTimer = setTimeout(scheduleCycle, cycleMs);
     }
 
-    function backToStart() {
-      playing = false;
-      clearAllTimersAndCircles();
-      stopRunSound();
-      streetScene.classList.remove("active");
-      loseModal.classList.remove("show");
-      startScreen.classList.remove("hidden");
-    }
-
     function restartStage1() {
-      clearAllTimersAndCircles();
+      clearS1TimersAndCircles();
       stopRunSound();
       missSplat.classList.remove("active");
-      hits = 0;
-      hearts = MAX_HEARTS;
-      playing = true;
+      s1Hits = 0;
+      s1Hearts = MAX_HEARTS;
+      s1Playing = true;
       loseModal.classList.remove("show");
       streetScene.classList.remove("active");
-      updateHud();
+      updateS1Hud();
       scheduleCycle();
     }
 
-    updateHud();
+    // --- كود المرحلة الثانية (شارع 2D ليلي + سيارات + علامات + كوخ) ---
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      rotateTip.style.display = window.innerHeight > window.innerWidth ? "block" : "none";
+    }
+
+    function updateS2Hud() {
+      s2HeartsEl.textContent = "❤️".repeat(Math.max(0, s2Hearts));
+      s2StepsEl.textContent = Math.min(S2_GOAL_STEPS, Math.floor(s2Steps));
+    }
+
+    function triggerJump() {
+      if (!s2Active || playerEnteringCabin || playerHidden) return;
+      playClickSound();
+      if (!isJumping) {
+        isJumping = true;
+        playerVy = 640;
+      }
+    }
+
+    jumpBtn.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      triggerJump();
+    });
+
+    stage2Screen.addEventListener("pointerdown", (e) => {
+      if (e.target === jumpBtn || e.target.closest(".top-bar-btn")) return;
+      triggerJump();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (s2Active && (e.code === "Space" || e.code === "ArrowUp")) {
+        e.preventDefault();
+        triggerJump();
+      }
+    });
+
+    function getCurrentStepsPerSec() {
+      const cfg = MODE_CONFIG[currentMode];
+      const p = Math.min(1, s2Steps / S2_GOAL_STEPS);
+      return cfg.s2StartSpeed + p * (cfg.s2EndSpeed - cfg.s2StartSpeed);
+    }
+
+    function spawnObstacleForStep(stepNum) {
+      if (stepNum <= 20 || stepNum > S2_GOAL_STEPS) return;
+      const baseX = canvas.width + 60;
+      if (stepNum <= 500) {
+        obstacles.push({
+          type: "car",
+          x: baseX,
+          w: 78,
+          h: 36,
+          color: Math.random() < 0.5 ? "#ef4444" : "#f59e0b"
+        });
+      } else {
+        const makeSign = Math.random() < 0.45;
+        if (makeSign) {
+          obstacles.push({
+            type: "sign",
+            x: baseX,
+            w: 34,
+            h: 54,
+            color: "#facc15"
+          });
+        } else {
+          obstacles.push({
+            type: "car",
+            x: baseX,
+            w: 82,
+            h: 38,
+            color: Math.random() < 0.5 ? "#ef4444" : "#3b82f6"
+          });
+        }
+      }
+    }
+
+    function hitStage2Obstacle() {
+      if (invulnTimer > 0 || playerEnteringCabin || playerHidden) return;
+      s2Hearts -= 1;
+      invulnTimer = 1.1;
+      missSplat.classList.add("active");
+      setTimeout(() => missSplat.classList.remove("active"), 350);
+      updateS2Hud();
+
+      if (s2Hearts <= 0) {
+        s2Active = false;
+        stopRunSound();
+        modalTitle.textContent = "انتهت القلوب!";
+        modalDesc.textContent = "صدمت بعقبة وخلصت قلوبك الخمسة في المرحلة الثانية.";
+        modalActionBtn.textContent = "إعادة المرحلة الثانية";
+        modalActionBtn.onclick = startStage2;
+        loseModal.classList.add("show");
+      }
+    }
+
+    function stopStage2() {
+      s2Active = false;
+      if (s2RafId) cancelAnimationFrame(s2RafId);
+      s2RafId = null;
+      stopRunSound();
+    }
+
+    function startStage2() {
+      resizeCanvas();
+      stopStage2();
+      s2Hearts = MAX_HEARTS;
+      s2Steps = 0;
+      lastStepSpawned = 0;
+      roadScroll = 0;
+      obstacles = [];
+      cabinSpawned = false;
+      cabinX = 0;
+      playerEnteringCabin = false;
+      playerHidden = false;
+      playerX = Math.max(90, canvas.width * 0.16);
+      playerYOffset = 0;
+      playerVy = 0;
+      isJumping = false;
+      invulnTimer = 0;
+      s2Active = true;
+      lastFrameTime = performance.now();
+
+      loseModal.classList.remove("show");
+      stage2Screen.classList.add("active");
+      updateS2Hud();
+      startRunSound();
+      s2RafId = requestAnimationFrame(loopStage2);
+    }
+
+    function drawStage2(roadTopY) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // سماء الليل
+      if (nightBgImg.complete && nightBgImg.naturalWidth > 0) {
+        ctx.drawImage(nightBgImg, 0, 0, canvas.width, roadTopY);
+        ctx.fillStyle = "rgba(5, 10, 24, 0.55)";
+        ctx.fillRect(0, 0, canvas.width, roadTopY);
+      } else {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, roadTopY);
+        skyGrad.addColorStop(0, "#050914");
+        skyGrad.addColorStop(1, "#111c36");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, canvas.width, roadTopY);
+      }
+
+      // قمر ونجوم خفيفة
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.arc(canvas.width * 0.82, 68, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // شارع 2D مرسوم بالكود
+      const roadH = canvas.height - roadTopY;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, roadTopY, canvas.width, roadH);
+
+      // رصيف علوي وسفلي
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(0, roadTopY - 10, canvas.width, 12);
+      ctx.fillRect(0, canvas.height - 16, canvas.width, 16);
+
+      // خطوط منتصف الشارع المتحركة
+      ctx.fillStyle = "#facc15";
+      const dashW = 48;
+      const gapW = 42;
+      const totalDash = dashW + gapW;
+      const midRoadY = roadTopY + roadH * 0.52;
+      const offset = roadScroll % totalDash;
+      for (let x = -offset; x < canvas.width + totalDash; x += totalDash) {
+        ctx.fillRect(x, midRoadY - 3, dashW, 6);
+      }
+
+      // الكوخ بباب مفتوح عند نهاية الخطوات (1500)
+      if (cabinSpawned) {
+        const cabinW = 135;
+        const cabinH = 115;
+        const cabinY = roadTopY - cabinH + 12;
+
+        // سقف الكوخ
+        ctx.fillStyle = "#7c2d12";
+        ctx.beginPath();
+        ctx.moveTo(cabinX - 12, cabinY + 34);
+        ctx.lineTo(cabinX + cabinW * 0.5, cabinY - 12);
+        ctx.lineTo(cabinX + cabinW + 12, cabinY + 34);
+        ctx.closePath();
+        ctx.fill();
+
+        // جسم الكوخ
+        ctx.fillStyle = "#451a03";
+        ctx.fillRect(cabinX, cabinY + 34, cabinW, cabinH - 34);
+
+        // باب الكوخ المفتوح
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(cabinX + 24, cabinY + 52, 42, cabinH - 52);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cabinX + 24, cabinY + 52, 42, cabinH - 52);
+      }
+
+      // العقبات (سيارات وعلامات)
+      for (const ob of obstacles) {
+        if (ob.type === "car") {
+          const cy = roadTopY - ob.h + 4;
+          ctx.fillStyle = ob.color;
+          ctx.beginPath();
+          ctx.roundRect(ob.x, cy, ob.w, ob.h, 8);
+          ctx.fill();
+
+          // نافذة السيارة
+          ctx.fillStyle = "#bae6fd";
+          ctx.fillRect(ob.x + ob.w * 0.55, cy + 6, ob.w * 0.28, 12);
+
+          // عجلات السيارة
+          ctx.fillStyle = "#090d16";
+          ctx.beginPath();
+          ctx.arc(ob.x + 18, cy + ob.h, 9, 0, Math.PI * 2);
+          ctx.arc(ob.x + ob.w - 18, cy + ob.h, 9, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const sy = roadTopY - ob.h + 4;
+          // عمود العلامة
+          ctx.fillStyle = "#cbd5e1";
+          ctx.fillRect(ob.x + ob.w * 0.5 - 3, sy + 20, 6, ob.h - 20);
+          // لوحة العلامة
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(ob.x + ob.w * 0.5, sy + 16, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 14px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("!", ob.x + ob.w * 0.5, sy + 21);
+        }
+      }
+
+      // اللاعب (يختفي من يدخل باب الكوخ)
+      if (!playerHidden) {
+        if (invulnTimer > 0 && Math.floor(invulnTimer * 12) % 2 === 0) {
+          // وميض عند إصابة مؤقتة
+        } else {
+          const pw = 34;
+          const ph = 52;
+          const px = playerX;
+          const py = roadTopY - ph - playerYOffset + 4;
+
+          // رأس اللاعب
+          ctx.fillStyle = "#fde68a";
+          ctx.beginPath();
+          ctx.arc(px + pw * 0.5, py + 11, 10, 0, Math.PI * 2);
+          ctx.fill();
+
+          // جسم اللاعب
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(px + 8, py + 21, pw - 16, 18);
+
+          // أرجل متحركة أثناء الجري
+          const legSwing = isJumping ? 7 : Math.sin(roadScroll * 0.14) * 8;
+          ctx.strokeStyle = "#f8fafc";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(px + 13, py + 39);
+          ctx.lineTo(px + 13 + legSwing, py + ph);
+          ctx.moveTo(px + pw - 13, py + 39);
+          ctx.lineTo(px + pw - 13 - legSwing, py + ph);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function loopStage2(now) {
+      if (!s2Active) return;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+      const roadTopY = Math.max(190, canvas.height * 0.68);
+
+      // حركة القفز والجاذبية
+      if (isJumping) {
+        playerYOffset += playerVy * dt;
+        playerVy -= 1550 * dt;
+        if (playerYOffset <= 0) {
+          playerYOffset = 0;
+          playerVy = 0;
+          isJumping = false;
+        }
+      }
+
+      if (!playerEnteringCabin && !playerHidden) {
+        const stepsPerSec = getCurrentStepsPerSec();
+        const deltaSteps = stepsPerSec * dt;
+        s2Steps = Math.min(S2_GOAL_STEPS, s2Steps + deltaSteps);
+        updateS2Hud();
+
+        const pxSpeed = stepsPerSec * 42;
+        roadScroll += pxSpeed * dt;
+
+        // توليد العقبات كل 14 خطوة تقريباً
+        const currentIntStep = Math.floor(s2Steps);
+        if (currentIntStep - lastStepSpawned >= 14 && s2Steps < S2_GOAL_STEPS - 15) {
+          lastStepSpawned = currentIntStep;
+          spawnObstacleForStep(currentIntStep);
+        }
+
+        // تحريك العقبات وفحص الاصطدام
+        const pLeft = playerX + 6;
+        const pRight = playerX + 28;
+        const pBottom = roadTopY - playerYOffset + 2;
+        const pTop = roadTopY - 48 - playerYOffset;
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const ob = obstacles[i];
+          ob.x -= pxSpeed * dt;
+
+          const obLeft = ob.x + 6;
+          const obRight = ob.x + ob.w - 6;
+          const obTop = roadTopY - ob.h + 4;
+          const obBottom = roadTopY + 4;
+
+          const overlapX = pRight > obLeft && pLeft < obRight;
+          const overlapY = pBottom > obTop && pTop < obBottom;
+          if (overlapX && overlapY) {
+            hitStage2Obstacle();
+          }
+
+          if (ob.x + ob.w < -80) {
+            obstacles.splice(i, 1);
+          }
+        }
+
+        // عند الوصول للخطوة 1500 يظهر الكوخ بباب مفتوح
+        if (s2Steps >= S2_GOAL_STEPS && !cabinSpawned) {
+          cabinSpawned = true;
+          cabinX = canvas.width - 180;
+        }
+
+        if (cabinSpawned) {
+          cabinX -= pxSpeed * 0.55 * dt;
+          const doorX = cabinX + 36;
+          if (cabinX <= playerX + 95) {
+            playerEnteringCabin = true;
+          }
+        }
+      } else if (playerEnteringCabin && !playerHidden) {
+        // اللاعب يركض نحو باب الكوخ المفتوح ثم يدخل ويختفي
+        const doorX = cabinX + 42;
+        playerX += 190 * dt;
+        if (playerX >= doorX) {
+          playerHidden = true;
+          stopRunSound();
+          modalTitle.textContent = "دخلت الكوخ!";
+          modalDesc.textContent = "أنهيت المرحلة الثانية واختفى اللاعب داخل الكوخ استعداداً للمرحلة الثالثة.";
+          modalActionBtn.textContent = "العودة للقائمة الرئيسية";
+          modalActionBtn.onclick = () => {
+            loseModal.classList.remove("show");
+            backToStart();
+          };
+          loseModal.classList.add("show");
+        }
+      }
+
+      drawStage2(roadTopY);
+      s2RafId = requestAnimationFrame(loopStage2);
+    }
+
+    function backToStart() {
+      s1Playing = false;
+      clearS1TimersAndCircles();
+      stopStage2();
+      stage1El.classList.remove("active");
+      streetScene.classList.remove("active");
+      stage2Screen.classList.remove("active");
+      loseModal.classList.remove("show");
+      refreshStage2Button();
+      startScreen.classList.remove("hidden");
+    }
+
+    window.addEventListener("resize", () => {
+      if (s2Active) resizeCanvas();
+    });
+
+    updateS1Hud();
+    updateS2Hud();
+    refreshStage2Button();
   </script>
 </body>
 </html>
